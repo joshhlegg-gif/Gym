@@ -226,7 +226,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                       <form action={updateActiveSet} className="measurement-grid">
                         <input type="hidden" name="workout_id" value={id} /><input type="hidden" name="session_exercise_id" value={exercise.id} /><input type="hidden" name="set_id" value={set.id} />
                         <label>Type<select name="set_type" defaultValue={set.set_type}><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
-                        <label>Weight (kg)<input name="weight_kg" type="number" step="0.5" inputMode="decimal" defaultValue={set.weight_kg ?? ""} /></label>
+                        <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" defaultValue={set.weight_kg ?? ""} /></label>
                         <label>Reps<input name="reps" type="number" inputMode="numeric" defaultValue={set.reps ?? ""} /></label>
                         <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" defaultValue={set.rir ?? ""} /></label>
                         <button className="secondary-button" type="submit">Save set</button>
@@ -251,7 +251,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                 <input type="hidden" name="session_exercise_id" value={exercise.id} />
                 <input type="hidden" name="rest_seconds" value={plan?.default_rest_seconds ?? 0} />
                 <label>Type<select name="set_type"><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
-                <label>Weight (kg)<input name="weight_kg" type="number" step="0.5" inputMode="decimal" /></label>
+                <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" /></label>
                 <label>Reps<input name="reps" type="number" inputMode="numeric" /></label>
                 <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
                 <button className="primary logger-log-button">Log set</button>
