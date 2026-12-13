@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatNutrient } from "@/lib/nutrition-format";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -122,7 +123,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       const phase = activePhase(date);
       const contexts = activeEvents(date);
       const log = entry.log;
-      const nutrition = [log?.calories_kcal != null ? `${log.calories_kcal} kcal` : null, log?.protein_g != null ? `${log.protein_g}g protein` : null, log?.carbs_g != null ? `${log.carbs_g}g carbs` : null, log?.fat_g != null ? `${log.fat_g}g fat` : null].filter(Boolean);
+      const nutrition = [log?.calories_kcal != null ? `${formatNutrient(log.calories_kcal)} kcal` : null, log?.protein_g != null ? `${formatNutrient(log.protein_g)}g protein` : null, log?.carbs_g != null ? `${formatNutrient(log.carbs_g)}g carbs` : null, log?.fat_g != null ? `${formatNutrient(log.fat_g)}g fat` : null].filter(Boolean);
       const measurementsText = entry.measurement ? measurementFields.map((field) => entry.measurement?.[field] == null ? null : `${measurementLabels[field]} ${decimal(entry.measurement[field])}`).filter(Boolean).join(" · ") : null;
       return <article className="card timeline-entry" key={date}><div className="topbar"><h2>{new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: APP_TIME_ZONE }).format(new Date(`${date}T12:00:00.000Z`))}</h2><Link href={`/history/day/${date}`}>Open day</Link></div>{log?.weight_kg != null && <p>Bodyweight: {decimal(log.weight_kg)} kg</p>}{nutrition.length > 0 && <p>{nutrition.join(" · ")}</p>}{log?.tracking_status && <p className="muted">{log.tracking_status.toLowerCase().includes("not tracked") ? "Food not tracked" : `Tracking: ${log.tracking_status}`}</p>}{log?.logging_intent && <p className="muted">Logging: {log.logging_intent.replaceAll("_", " ")}</p>}{entry.sessions.map((session) => <p key={session.id}>Workout: <WorkoutSummary session={session} /></p>)}{measurementsText && <p>Measurements: {measurementsText}</p>}{entry.photoCount && <p className="muted">Progress photos: {entry.photoCount}</p>}{phase && <p className="muted">Phase: {phase.name} · {phase.nutrition_goal.replaceAll("_", " ")}{phase.target_calories_kcal != null ? ` · ${phase.target_calories_kcal} kcal target` : ""}</p>}{contexts.map((event) => <p className="muted" key={event.id}>Context: {event.title} · {event.type.replaceAll("_", " ")}{event.affects_training ? " · affects training" : ""}{event.excuses_nutrition_logging ? " · excuses nutrition logging" : ""}</p>)}</article>;
     }) : <p className="muted">No recorded fitness data for this month.</p>}</div></section>

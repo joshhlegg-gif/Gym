@@ -1,0 +1,13 @@
+© Food Standards Australia New Zealand.
+Australian Food Composition Database, Release 3 (December 2025).
+Source: https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files
+Licence and disclaimer: https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement
+The FSANZ Data User Licence Agreement is based on Creative Commons Attribution-ShareAlike 3.0 Australia.
+Changes: nutrient column projection to JSON. Runtime energy conversion from kJ to kcal.
+The Work is based on Australian data and Australian data may not be appropriate for use in other countries.
+FSANZ does not endorse this application.
+
+Limitation of Data Statement
+There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.
+
+Disclaimer of warranties applies as set out in section 7 of the linked Data User Licence Agreement. The data are offered as-is, with no guarantee of accuracy, fitness, non-infringement or absence of defects.

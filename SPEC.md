@@ -1749,3 +1749,13 @@ When deciding whether to add something, ask:
 
 If not, do not build it.
 Keep the alpha small enough that it can be finished.
+
+# 26. Authorized post-alpha nutrition diary (issue #2)
+
+Issue #2 authorizes a private mobile nutrition diary reachable from Today, custom and saved foods, Australian reference foods, explicit branded search and EAN/UPC camera/manual barcode lookup, flat editable recipes with fractional servings, and owner-scoped personal aliases/default portions. Existing alpha exclusions otherwise remain in effect. No nutrition coaching, meal planning, label OCR, image storage, in-app LLM or paid nutrition service.
+
+Use declared g, mL or serving bases without density inference. Preserve unknown nutrients and source provenance. Calculate with decimal nutrition values, prefer label energy and convert kJ using 4.184 kJ per kcal. Log immutable historical nutrient and ingredient snapshots. Recipes have positive batch servings and food ingredients only. Saved edits affect future entries.
+
+Owner-scoped RLS and composite references protect every nutrition table. All diary mutations must transactionally synchronize daily totals, serialize concurrent changes, and deduplicate retries. Explicitly convert dates with existing manual/imported totals before itemized logging. Preserve bodyweight, steps, notes, logging intent and completeness. An empty diary has unknown totals. Logging meals does not mark a day fully tracked.
+
+Conversational logging uses existing authorized external tools with live food/recipe/alias resolution, deterministic unit validation, stable item request IDs, atomic multi-item writes and verification. Permanent defaults require owner confirmation. Never weaken RLS for a connector. Test with synthetic data and report connector/device limitations. Stop at a draft PR without production migration, deployment or merge.
