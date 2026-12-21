@@ -37,6 +37,8 @@ Verified on 13 December 2026 using synthetic data, an isolated PostgreSQL 16 con
 
 Physical iPhone Safari camera scanning has not been verified. HTTPS, rear-camera preference, EAN/UPC decoding, camera stop/cleanup and manual fallback are implemented. No claim is made that a real iPhone camera scan or native permission-denial flow was tested. The camera path requires device verification before rollout.
 
+Update, 21 December 2026: the connector limitation below no longer applies. Bodyweight and food logging through the private connection were verified on the live database in a rolled-back transaction. See `agent-logging.md`.
+
 The connected Supabase management tool was inspected with a read-only identity query. It returns database role `postgres` and no owner identity. Live ChatGPT/Claude owner-authenticated logging cannot be verified through that connection. The constrained invoker RPCs were verified with synthetic owner-authenticated Data API calls. An existing external tool forwarding an authorized owner session must be configured and verified before conversational production logging is claimed. No new service-role key or RLS bypass is part of the interface.
 
 Open Food Facts is a community service and staging data can be incomplete or unavailable. Runtime failure retains saved foods and manual entry. The per-owner request budget assumes this private single-owner deployment. Other clients sharing its egress IP can contribute to provider limits.

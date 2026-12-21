@@ -16,9 +16,9 @@ Personal names and default portions are owner-scoped database records. Save a co
 
 ## External conversational logging
 
-The database interface is implemented and verified with authenticated synthetic local users. The currently connected Supabase management tool reports database role `postgres` and no owner identity. It cannot invoke this interface as the signed-in owner. Live ChatGPT/Claude owner-authenticated logging is therefore not configured or verified. Do not use the management role to impersonate the owner, add a service-role key, or weaken RLS.
+Josh's connected agents log through the Supabase connector's private database connection. Follow [agent-logging.md](agent-logging.md), which has the rules and exact calls. No app sign-in or owner token is needed.
 
-A connected external tool must forward an already-authorized owner's Supabase access token to the ordinary Data API. The existing publishable key identifies the app. All functions are security invoker and check `auth.uid()`. The token is a private credential and must not be pasted into chat, fixtures or Git. No in-app LLM, new paid service or new privileged key is required. Once such owner-authenticated tooling exists, perform an authenticated read/write/read verification before claiming the integration works.
+A tool that instead holds an authorized owner's access token can call the same functions through the ordinary Data API. That token is a private credential and must not be pasted into chat, fixtures or Git.
 
 The constrained interface is as follows.
 
@@ -38,7 +38,7 @@ The constrained interface is as follows.
 
 Resolve references from live owner-scoped records. Clarify material uncertainty such as raw/cooked food, brand, portion, or absent defaults with one focused question. Never fabricate precise restaurant values. Mark estimates and keep unknown nutrients null. Save permanent aliases/defaults only after the owner confirms them. Unambiguous already-confirmed aliases can be logged without another confirmation.
 
-For the synthetic phrase “Log 1.5 servings of a saved recipe for dinner yesterday”, resolve the live recipe ID and yesterday in the owner's timezone, generate one UUID request ID, and call the following RPC body through the owner-authenticated Data API. Replace placeholders with the resolved values.
+For the synthetic phrase “Log 1.5 servings of a saved recipe for dinner yesterday”, resolve the live recipe ID and yesterday in the owner's timezone, generate one UUID request ID, and pass the following `p_items` as described in agent-logging.md. Replace placeholders with the resolved values.
 
 ```json
 {

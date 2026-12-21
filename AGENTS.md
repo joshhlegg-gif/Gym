@@ -29,6 +29,10 @@
 - Do not present a menu of technical choices when one simple option clearly satisfies `SPEC.md`; choose the simple option.
 - Explain technical details in plain language unless Josh asks for depth.
 
+## Logging data for Josh
+
+When Josh asks an agent to log bodyweight, food or sets, by voice or text, follow `docs/agent-logging.md`. His request is the approval: do not ask for an app sign-in, code or second confirmation.
+
 ## Definition of good progress
 
 The priority is a simple workable alpha as soon as possible. Before adding work, ask:
