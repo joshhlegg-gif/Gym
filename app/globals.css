@@ -15,6 +15,7 @@ h2 { font-size:1.13rem; letter-spacing:-.015em; line-height:1.22; }
 .topbar > a { padding:.45rem 0; font-size:.9rem; }
 .eyebrow { color:var(--muted); font-size:.68rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
 .muted { color:var(--muted); }
+.last-session { color:var(--muted); font-size:.85rem; font-weight:400; letter-spacing:normal; white-space:nowrap; }
 .notice,.error { margin:0 0 .85rem; padding:.7rem .8rem; border-radius:.55rem; font-size:.9rem; }
 .notice { background:#e8f4eb; color:#1c5c39; border:1px solid #c9e2d0; }
 .error { background:#fff1ef; color:#902c21; border:1px solid #f2d2cd; }

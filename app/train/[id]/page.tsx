@@ -121,7 +121,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
     <main className="app-shell">
       <PullToRefresh />
       <header className="topbar">
-        <h1>{relationName(workout.workout_templates) ?? "Workout"}</h1>
+        <h1>{relationName(workout.workout_templates) ?? "Workout"}{completedSessions?.[0] && <span className="last-session"> Last: {new Date(completedSessions[0].started_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" })}</span>}</h1>
         <Link href="/train">Exit</Link>
       </header>
       <RestTimer workoutId={id} startSeconds={Number.isFinite(restSeconds) && restSeconds > 0 ? restSeconds : null} />
@@ -181,7 +181,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
 
               {previous ? (
                 <div className="logger-previous muted">
-                  <p className="eyebrow">Last time · {new Date(previous.date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</p>
+                  <p className="eyebrow">Last time · {new Date(previous.date).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" })}</p>
                   <p>{previous.sets.map((set) => `#${set.set_number} ${formatSet(set)}`).join(" · ")}</p>
                 </div>
               ) : (
@@ -194,7 +194,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                   <div className="logger-history-list">
                     {earlierHistory.map((entry) => (
                       <div className="logger-history-row" key={entry.date}>
-                        <strong>{new Date(entry.date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</strong>
+                        <strong>{new Date(entry.date).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" })}</strong>
                         <span>{entry.sets.map((set) => `#${set.set_number} ${formatSet(set)}`).join(" · ")}</span>
                       </div>
                     ))}
