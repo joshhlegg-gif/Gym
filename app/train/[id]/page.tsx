@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { abandonWorkout, addSessionExercise, addSet, completeWorkout, deleteSet, duplicateSet, moveSessionExercise, removeSessionExercise, saveSessionExerciseNotes, saveWorkoutNotes, updateActiveSet } from "../actions";
+import { abandonWorkout, addSessionExercise, addSet, completeWorkout, deleteSet, duplicateSet, moveSessionExercise, removeSessionExercise, saveNextGoal, saveSessionExerciseNotes, saveWorkoutNotes, updateActiveSet } from "../actions";
 import { PullToRefresh } from "./pull-to-refresh";
 import { RestTimer } from "./rest-timer";
 
@@ -56,7 +56,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { data: workout } = await supabase
     .from("workout_sessions")
     .select(
-      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir))",
+      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -67,7 +67,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
     workout.template_id
       ? supabase
           .from("template_exercises")
-          .select("exercise_id,rep_min,rep_max,default_rest_seconds")
+          .select("exercise_id,rep_min,rep_max,default_rest_seconds,next_goal")
           .eq("template_id", workout.template_id)
       : Promise.resolve({ data: [] }),
     workout.template_id && exerciseIds.length
@@ -166,7 +166,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
             <article className="card logger-exercise" key={exercise.id}>
               <header className="logger-exercise-heading"><h2>{relationName(exercise.exercises) ?? "Exercise"}</h2><p className="muted">
                 {formatRepRange(plan?.rep_min ?? null, plan?.rep_max ?? null)} · {formatRest(plan?.default_rest_seconds ?? null)}
-              </p></header>
+              </p>{exercise.goal && <p className="logger-goal">Goal: {exercise.goal}</p>}</header>
               <div className="logger-set-actions">
                 <form action={moveSessionExercise}><input type="hidden" name="workout_id" value={id} /><input type="hidden" name="session_exercise_id" value={exercise.id} /><input type="hidden" name="direction" value="up" /><button className="secondary-button" type="submit" disabled={index === 0}>Move up</button></form>
                 <form action={moveSessionExercise}><input type="hidden" name="workout_id" value={id} /><input type="hidden" name="session_exercise_id" value={exercise.id} /><input type="hidden" name="direction" value="down" /><button className="secondary-button" type="submit" disabled={index === orderedExercises.length - 1}>Move down</button></form>
@@ -256,6 +256,13 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                 <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
                 <button className="primary logger-log-button">Log set</button>
               </form>
+              {plan && <details>
+                <summary>{plan.next_goal && plan.next_goal !== exercise.goal ? `Next time: ${plan.next_goal}` : "Set goal for next time"}</summary>
+                <form action={saveNextGoal} className="measurement-grid">
+                  <input type="hidden" name="workout_id" value={id} /><input type="hidden" name="session_exercise_id" value={exercise.id} />
+                  <label>Goal for next time<input name="next_goal" key={plan.next_goal ?? ""} defaultValue={plan.next_goal ?? ""} placeholder="95 kg × 8–10" /></label><button className="secondary-button" type="submit">Save goal</button>
+                </form>
+              </details>}
               {currentSets.length === 0 && <form action={removeSessionExercise}>
                 <input type="hidden" name="workout_id" value={id} />
                 <input type="hidden" name="session_exercise_id" value={exercise.id} />

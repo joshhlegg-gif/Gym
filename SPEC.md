@@ -291,6 +291,7 @@ Fields:
 - `rep_max` nullable
 - `default_rest_seconds`
 - `notes`
+- `next_goal` nullable: free text such as "95 kg × 8–10"
 
 This describes planned workout structure, not performed data.
 
@@ -333,6 +334,7 @@ Fields:
 - `exercise_id`
 - `position`
 - `notes`
+- `goal` nullable: the goal this session started with
 
 This snapshots which exercises actually occurred in a session.
 
@@ -701,7 +703,7 @@ Each exercise should read as one clear block with this visual hierarchy:
 The exercise identity must remain obvious while entering sets. On long exercise blocks, keep the exercise name visible while the user scrolls through that exercise (for example with a sticky exercise heading).
 
 1. exercise name;
-2. target reps and rest target;
+2. target reps and rest target, plus the goal for this session when one is set;
 3. compact previous-performance reference;
 4. current set rows;
 5. one obvious new-set entry row and **Log set** action.
@@ -783,6 +785,12 @@ its own previous performance for a shared exercise.
 A completed session whose `template_id` is null (for example because its original template
 was later deleted, or an import could not resolve a template name) does not count as a match
 for any template. Do not guess which template it belonged to.
+
+---
+
+## Exercise goals
+
+Each template exercise can hold a goal for its next session, set from the workout screen or the template editor. Starting a workout copies it to `session_exercises.goal`, so the session keeps the goal it started with. The goal stays in place until Josh changes or clears it.
 
 ---
 

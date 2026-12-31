@@ -78,7 +78,7 @@ export async function addTemplateExercise(formData: FormData) {
 export async function updateTemplateExercise(formData: FormData) {
   const { supabase, ownerId } = await owner(); if (!ownerId) redirect("/login");
   const templateId = String(formData.get("template_id")); const id = String(formData.get("id"));
-  const { error } = await supabase.from("template_exercises").update({ exercise_id: String(formData.get("exercise_id")), target_sets: Number(formData.get("target_sets")) || 3, rep_min: optionalNumber(formData.get("rep_min")), rep_max: optionalNumber(formData.get("rep_max")), default_rest_seconds: optionalNumber(formData.get("default_rest_seconds")) ?? 120, notes: optionalText(formData.get("notes")) }).eq("id", id).eq("template_id", templateId).eq("owner_id", ownerId);
+  const { error } = await supabase.from("template_exercises").update({ exercise_id: String(formData.get("exercise_id")), target_sets: Number(formData.get("target_sets")) || 3, rep_min: optionalNumber(formData.get("rep_min")), rep_max: optionalNumber(formData.get("rep_max")), default_rest_seconds: optionalNumber(formData.get("default_rest_seconds")) ?? 120, notes: optionalText(formData.get("notes")), next_goal: optionalText(formData.get("next_goal")) }).eq("id", id).eq("template_id", templateId).eq("owner_id", ownerId);
   redirect(error ? `/setup/templates/${templateId}?error=Could%20not%20save%20exercise` : `/setup/templates/${templateId}?saved=1`);
 }
 

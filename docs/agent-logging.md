@@ -54,3 +54,7 @@ commit;
 ### Workout sets
 
 `workout_sets` can be written directly. Opening a workout in the app creates its own active session, so look for today's active `workout_sessions` row and add sets to that one instead of creating a second.
+
+### Exercise goals
+
+When Josh asks for a goal, set `template_exercises.next_goal` (short text, such as `95 kg × 8–10`) for that exercise in the right template. It shows beside the exercise the next time he starts that template. If the workout is already active, set `session_exercises.goal` too.

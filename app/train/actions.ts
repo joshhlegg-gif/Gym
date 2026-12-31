@@ -70,7 +70,7 @@ export async function startWorkout(formData: FormData) {
 
   const { data: planned } = await supabase
     .from("template_exercises")
-    .select("exercise_id,position")
+    .select("exercise_id,position,next_goal")
     .eq("template_id", template_id)
     .order("position");
 
@@ -81,6 +81,7 @@ export async function startWorkout(formData: FormData) {
         session_id: session.id,
         exercise_id: item.exercise_id,
         position: item.position,
+        goal: item.next_goal,
       })),
     );
   }
@@ -279,6 +280,32 @@ export async function saveSessionExerciseNotes(formData: FormData) {
     .eq("session_id", workoutId)
     .eq("owner_id", ownerId);
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20save%20exercise%20notes`);
+  refreshWorkout(workoutId);
+  redirect(`/train/${workoutId}`);
+}
+
+export async function saveNextGoal(formData: FormData) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) redirect("/login");
+  const workoutId = String(formData.get("workout_id"));
+  const { data: item } = await supabase
+    .from("session_exercises")
+    .select("exercise_id,workout_sessions!inner(template_id)")
+    .eq("id", String(formData.get("session_exercise_id")))
+    .eq("session_id", workoutId)
+    .eq("owner_id", ownerId)
+    .maybeSingle();
+  const session = item?.workout_sessions as { template_id: string | null } | { template_id: string | null }[] | undefined;
+  const templateId = Array.isArray(session) ? session[0]?.template_id : session?.template_id;
+  if (!item || !templateId) redirect(`/train/${workoutId}?error=Could%20not%20save%20goal`);
+  const { data: saved, error } = await supabase
+    .from("template_exercises")
+    .update({ next_goal: optionalText(formData.get("next_goal")) })
+    .eq("template_id", templateId)
+    .eq("exercise_id", item.exercise_id)
+    .eq("owner_id", ownerId)
+    .select("id");
+  if (error || !saved?.length) redirect(`/train/${workoutId}?error=Could%20not%20save%20goal`);
   refreshWorkout(workoutId);
   redirect(`/train/${workoutId}`);
 }
