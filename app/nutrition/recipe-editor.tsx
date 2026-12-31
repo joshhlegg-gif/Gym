@@ -36,7 +36,7 @@ export default function RecipeEditor({ foods, recipe, ingredients, date }: {
   }
   const format = (value: number | null) => value === null || !Number.isFinite(value) ? "Unknown" : value.toLocaleString(undefined, { maximumFractionDigits: 1 });
   return <form action={saveRecipe} className="measurement-form">
-    <input type="hidden" name="date" value={date} />
+    <input type="hidden" name="date" value={date} /><input type="hidden" name="back" value="foods" />
     <input type="hidden" name="id" value={recipe?.id || ""} />
     <input type="hidden" name="ingredients" value={JSON.stringify(rows.map(({food_id,amount,unit}) => ({food_id,amount,unit})))} />
     <label>Recipe name<input name="name" required defaultValue={recipe?.name || ""} /></label>

@@ -189,6 +189,7 @@ Fields:
 - `nutrition_goal`
 - `training_goal`
 - `target_calories_kcal` nullable
+- `target_protein_g` nullable
 - `estimated_maintenance_kcal` nullable
 - `target_rate_kg_per_week` nullable
 - `notes`

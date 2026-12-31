@@ -1,10 +1,14 @@
 # Nutrition diary v1
 
-Open Nutrition from Today. Choose a local date, search saved foods and recipes, and expand an item to log a quantity and meal. The date defaults to the profile time zone. Ordinary text fields work with iPhone keyboard dictation.
+Food (`/nutrition`) is the day's diary. The top shows calories and protein left against the active phase's `target_calories_kcal` and `target_protein_g`. It adds up the known values and says how many items have none on file. **Finish day** marks the day fully tracked.
+
+**+ Add food** on a meal opens `/nutrition/add`. Usual foods come first, with this meal's regulars at the top. The + button logs the last portion used, and tapping the name changes the amount first. Search covers saved foods, the Australian reference foods and Open Food Facts together. A barcode or search result is saved and logged with one button. The page stays open so several foods can be added in a row.
+
+My foods (`/nutrition/foods`) holds editing, recipes, archiving, and personal names.
 
 Create custom foods from a label, using its explicit g, mL or serving basis. A defined serving is a quantity in that basis. For example, a 250 mL serving of a per-100 mL product is entered as serving amount 250. Unknown nutrients stay blank. Enter label energy in kcal or kJ. No gram-to-mL conversion is inferred.
 
-Search also shows the versioned Australian reference projection. Branded search is a separate explicit button using the same search words. Barcode entry and camera decoding check saved products first, then Open Food Facts. Review identity, nutrition basis and nutrients before saving. If a barcode is unknown, create a custom food linked to its text barcode. Missing camera permission or an external lookup failure leaves manual entry available. The app does not photograph labels or retain camera frames.
+Search also shows the versioned Australian reference projection. Submitting a search also sends those words to Open Food Facts for branded products. Barcode entry and camera decoding check saved products first, then Open Food Facts. Review identity, nutrition basis and nutrients before saving. If a barcode is unknown, create a custom food linked to its text barcode. Missing camera permission or an external lookup failure leaves manual entry available. The app does not photograph labels or retain camera frames.
 
 Recipes contain foods and quantities plus a batch serving count. The editor shows batch and per-serving nutrition. Add/remove/substitute foods or change quantities and servings, then save. Use Save modified copy to make a one-off variant and log it without overwriting the original recipe. Recipes log as one diary item. Recorded ingredient details refer to the batch at log time. Later food or recipe edits and archives preserve past diary snapshots.
 

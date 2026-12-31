@@ -97,7 +97,7 @@ details form { margin-top:.65rem; }
 
 @media(max-width:520px) { .app-shell { padding:1rem .8rem 6.1rem; } .history-row { grid-template-columns:1fr; gap:.2rem; } .today-training { align-items:flex-start; } .today-training .primary { flex-shrink:0; } .body-summary { grid-template-columns:1fr; } .logger-set-values { grid-template-columns:repeat(2,1fr); } .logger-set-values strong { grid-column:1/-1; } .logger-entry-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .trend-chart-key { display:grid; } .trend-key { margin-left:0; margin-right:.5rem; } .timeline-entry { padding-left:1.85rem; }.timeline-entry::before { left:.52rem; }.timeline-feed::before { left:.8rem; } }
 
-.nutrition-page details { margin-block: 0.8rem; }
+.nutrition-page details { margin-block: 0; }
 .nutrition-page summary { cursor: pointer; padding-block: 0.75rem; font-weight: 600; }
 .nutrition-page fieldset { min-width: 0; border: 1px solid var(--border, #ddd); border-radius: 8px; padding: 12px; }
 .nutrition-entry { border-top: 1px solid var(--border, #ddd); padding-block: 12px; }
@@ -105,3 +105,37 @@ details form { margin-top:.65rem; }
 
 .nutrition-page button, .nutrition-page input, .nutrition-page select { min-height: 44px; }
 .nutrition-page input[type="checkbox"] { min-height: auto; }
+.food-dates { display:flex; justify-content:space-between; align-items:center; }
+.food-dates a { display:grid; place-items:center; width:2.8rem; height:2.8rem; font-size:1.6rem; }
+.food-summary { grid-template-columns:1fr 1fr; }
+.food-remaining { display:grid; gap:.3rem; align-content:start; font-size:.82rem; }
+.food-remaining-value { font-size:1.9rem; font-weight:800; letter-spacing:-.04em; line-height:1.1; }
+.food-remaining-value small { font-size:.85rem; font-weight:700; letter-spacing:normal; }
+.food-remaining progress { width:100%; height:.5rem; border:0; border-radius:1rem; overflow:hidden; background:var(--line); accent-color:var(--accent); -webkit-appearance:none; appearance:none; }
+.food-remaining progress::-webkit-progress-bar { background:var(--line); }
+.food-remaining progress::-webkit-progress-value { background:var(--accent); }
+.food-remaining progress::-moz-progress-bar { background:var(--accent); }
+.food-list { gap:0; }
+.food-list h2 { padding-block:.35rem .5rem; }
+.food-list h2:not(:first-child) { margin-top:1rem; }
+.food-meal { display:flex; justify-content:space-between; align-items:baseline; }
+.food-list small, .food-candidate small { display:block; margin-top:.1rem; color:var(--muted); font-size:.8rem; font-weight:400; }
+.nutrition-page .food-entry, .nutrition-page .food-candidate { margin:0; border-top:1px solid var(--line); }
+.food-entry > summary { display:flex; justify-content:space-between; align-items:center; gap:1rem; list-style:none; }
+.food-entry > summary::-webkit-details-marker { display:none; }
+.food-entry[open], .food-candidate[open] { padding-bottom:1rem; }
+.food-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.75rem; align-items:start; border-top:1px solid var(--line); padding-block:.3rem; }
+.nutrition-page .food-row details { margin:0; }
+.food-row > p { padding-block:.75rem; font-size:.86rem; font-weight:600; color:#445048; }
+.food-add { display:grid; place-items:center; width:2.75rem; height:2.75rem; margin-top:.35rem; border:0; border-radius:50%; background:#dff0e4; color:var(--accent-dark); font-size:1.5rem; font-weight:700; line-height:1; cursor:pointer; }
+.food-add-link { display:block; border-top:1px solid var(--line); padding:.85rem 0 .3rem; }
+.food-meals { display:flex; gap:.35rem; }
+.food-meals a { flex:1; padding:.6rem .2rem; border:1px solid var(--line); border-radius:.5rem; background:#fff; color:var(--muted); font-size:.82rem; text-align:center; text-transform:capitalize; }
+.food-meals a[aria-current="page"] { border-color:var(--accent); background:#e8f2ea; color:var(--accent-dark); }
+.food-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; }
+.food-search input { width:100%; min-height:2.8rem; padding:.5rem .7rem; border:1px solid #b9c4bb; border-radius:.5rem; background:#fff; }
+.food-scan { display:grid; gap:.5rem; }
+.food-scan video { width:100%; max-height:280px; border-radius:.6rem; }
+.nutrition-page .food-check { display:flex; align-items:center; gap:.5rem; }
+.nutrition-page .food-check input { width:1.15rem; min-height:1.15rem; }
+.food-finish { display:grid; justify-items:stretch; margin-block:1rem; }

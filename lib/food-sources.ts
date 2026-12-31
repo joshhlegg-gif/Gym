@@ -21,7 +21,7 @@ export function referenceFoods(query: string): FoodCandidate[] {
 export async function lookupOpenFoodFacts(kind: "product" | "search", value: string): Promise<FoodCandidate[]> {
   const staging = process.env.OPEN_FOOD_FACTS_STAGING === "true";
   const host = staging ? "https://world.openfoodfacts.net" : "https://world.openfoodfacts.org";
-  const fields = "code,product_name,brands,nutrition,nutriments,nutrition_data_per,countries_tags,last_modified_t";
+  const fields = "code,product_name,brands,nutrition,nutriments,nutrition_data_per,serving_size,serving_quantity,serving_quantity_unit,countries_tags,last_modified_t";
   const url = kind === "product" ? new URL(`/api/v3.6/product/${encodeURIComponent(value)}`, host) : new URL("/cgi/search.pl", host);
   url.searchParams.set("fields", fields);
   if (kind === "search") {

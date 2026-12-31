@@ -40,6 +40,8 @@ from public.nutrition_admin_log_items((select id from public.profiles), '[
 
 Use `food_id` or `recipe_id` for saved items. Use `name` plus nutrients for an estimate, mark it `estimated`, and leave unknown nutrients out. Each item needs its own new `request_id`. Reuse it only when retrying the exact same item. All items save together or not at all.
 
+When Josh says he has logged everything for a day, set `daily_logs.tracking_status='tracked'` for that date. It is the same as **Finish day** in the app.
+
 ### Correct or undo food
 
 Set the owner for the transaction, then change only that entry. Daily totals update themselves. The Supabase connector shows Josh its own approval prompt for a `delete`, so tell him to expect one. Leave that prompt to him. This undo path has not been run end to end yet (21 December 2026).

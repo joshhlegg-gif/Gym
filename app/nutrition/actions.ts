@@ -18,12 +18,17 @@ function optionalNumber(form: FormData, key: string) {
   if (!Number.isFinite(number) || number < 0) throw new Error(`Enter a nonnegative ${key}`);
   return number;
 }
-function finish(date: string, error?: string) {
+function finish(form: FormData, date: string, error?: string, added?: string) {
   revalidatePath("/");
-  revalidatePath("/nutrition");
+  revalidatePath("/nutrition", "layout");
   revalidatePath("/history");
   revalidatePath("/history/day/[date]", "page");
-  redirect(`/nutrition?date=${encodeURIComponent(date)}${error ? `&error=${encodeURIComponent(error)}` : ""}`);
+  const back = text(form,"back");
+  const params = new URLSearchParams({ date });
+  if (back === "add") params.set("meal", text(form,"meal"));
+  if (error) params.set("error", error);
+  else if (added && back === "add") params.set("added", added);
+  redirect(`${back === "add" ? "/nutrition/add" : back === "foods" ? "/nutrition/foods" : "/nutrition"}?${params}`);
 }
 export async function saveFood(form: FormData) {
   const { supabase, ownerId } = await owner();
@@ -45,12 +50,19 @@ export async function saveFood(form: FormData) {
       fat_g: optionalNumber(form,"fat_g"), sodium_mg: optionalNumber(form,"sodium_mg"), updated_at: new Date().toISOString(),
     };
     const id = text(form,"id");
-    const { error } = id
-      ? await supabase.from("nutrition_foods").update(values).eq("owner_id",ownerId).eq("id",id)
-      : await supabase.from("nutrition_foods").insert({ ...values, owner_id: ownerId });
-    if (error) errorMessage = error.message;
+    const { data: saved, error } = id
+      ? await supabase.from("nutrition_foods").update(values).eq("owner_id",ownerId).eq("id",id).select("id").maybeSingle()
+      : await supabase.from("nutrition_foods").insert({ ...values, owner_id: ownerId }).select("id").maybeSingle();
+    if (error) errorMessage = error.code === "23505" ? "That barcode is already on one of your saved foods. Search for it by name." : error.message;
+    else if (form.has("log_amount") && saved) {
+      const { error: logError } = await supabase.rpc("nutrition_log_items", { p_items: [{
+        food_id: saved.id, date, meal: text(form,"meal"), amount: Number(text(form,"log_amount")),
+        unit: text(form,"log_unit") === "serving" ? "serving" : values.basis_unit, request_id: text(form,"request_id"), estimated: false,
+      }] });
+      if (logError) errorMessage = `Food saved, but not added to your diary: ${logError.message}`;
+    }
   } catch (error) { errorMessage = error instanceof Error ? error.message : "Could not save food"; }
-  finish(date,errorMessage);
+  finish(form,date,errorMessage,text(form,"name"));
 }
 export async function logFood(form: FormData) {
   const { supabase } = await owner();
@@ -59,17 +71,17 @@ export async function logFood(form: FormData) {
     food_id: text(form,"food_id") || null, recipe_id: text(form,"recipe_id") || null, date, meal: text(form,"meal"), amount: Number(text(form,"amount")),
     unit: text(form,"unit"), request_id: text(form,"request_id"), estimated: form.get("estimated") === "on",
   }] });
-  finish(date,error?.message);
+  finish(form,date,error?.message,text(form,"name"));
 }
 export async function deleteEntry(form: FormData) {
   const { supabase, ownerId } = await owner();
   const { error } = await supabase.from("nutrition_entries").delete().eq("owner_id",ownerId).eq("id",text(form,"id"));
-  finish(text(form,"date"),error?.message);
+  finish(form,text(form,"date"),error?.message);
 }
 export async function convertDay(form: FormData) {
   const { supabase } = await owner();
   const { error } = await supabase.rpc("nutrition_convert_day", { p_date: text(form,"date") });
-  finish(text(form,"date"),error?.message);
+  finish(form,text(form,"date"),error?.message);
 }
 
 export async function saveRecipe(form: FormData) {
@@ -85,21 +97,21 @@ export async function saveRecipe(form: FormData) {
     });
     errorMessage = error?.message;
   } catch (error) { errorMessage = error instanceof Error ? error.message : "Could not save recipe"; }
-  finish(date,errorMessage);
+  finish(form,date,errorMessage);
 }
 export async function editEntry(form: FormData) {
   const { supabase } = await owner();
   const { error } = await supabase.rpc("nutrition_edit_entry", {
     p_id: text(form,"id"), p_date: text(form,"entry_date"), p_meal: text(form,"meal"), p_amount: Number(text(form,"amount")),
   });
-  finish(text(form,"entry_date"),error?.message);
+  finish(form,text(form,"entry_date"),error?.message);
 }
 export async function repeatEntry(form: FormData) {
   const { supabase } = await owner();
   const { error } = await supabase.rpc("nutrition_repeat_entry", {
     p_id: text(form,"id"), p_date: text(form,"entry_date"), p_meal: text(form,"meal"), p_request_id: text(form,"request_id"),
   });
-  finish(text(form,"entry_date"),error?.message);
+  finish(form,text(form,"entry_date"),error?.message,text(form,"name"));
 }
 export async function saveAlias(form: FormData) {
   const { supabase, ownerId } = await owner();
@@ -116,12 +128,12 @@ export async function saveAlias(form: FormData) {
       : await supabase.from("nutrition_aliases").insert(values);
     errorMessage = error?.message;
   } catch (error) { errorMessage = error instanceof Error ? error.message : "Could not save alias"; }
-  finish(text(form,"date"),errorMessage);
+  finish(form,text(form,"date"),errorMessage);
 }
 export async function deleteAlias(form: FormData) {
   const { supabase, ownerId } = await owner();
   const { error } = await supabase.from("nutrition_aliases").delete().eq("owner_id",ownerId).eq("id",text(form,"id"));
-  finish(text(form,"date"),error?.message);
+  finish(form,text(form,"date"),error?.message);
 }
 export async function logEstimate(form: FormData) {
   const { supabase } = await owner();
@@ -135,7 +147,7 @@ export async function logEstimate(form: FormData) {
     }]});
     errorMessage = error?.message;
   } catch (error) { errorMessage = error instanceof Error ? error.message : "Could not save estimate"; }
-  finish(text(form,"date"),errorMessage);
+  finish(form,text(form,"date"),errorMessage,text(form,"name"));
 }
 
 export async function lookupFoods(kind: "product" | "search", rawValue: string) {
@@ -147,14 +159,14 @@ export async function lookupFoods(kind: "product" | "search", rawValue: string) 
     if (!/^(?:[0-9]{8}|[0-9]{12,14})$/.test(value)) return { candidates: empty, message: "Enter an 8, 12, 13 or 14 digit barcode." };
     const { data, error } = await supabase.from("nutrition_foods").select("id").eq("owner_id",ownerId).eq("barcode",value).eq("archived",false).maybeSingle();
     if (error) return { candidates: empty, message: "Saved-food lookup failed. Please try again." };
-    if (data) return { candidates: empty, savedId: data.id, message: "Found your saved product. No external lookup was needed." };
+    if (data) return { candidates: empty, savedId: data.id, message: "Found it in your saved foods." };
   } else if (value.length < 2 || value.length > 100) return { candidates: empty, message: "Use 2–100 search characters." };
   const { data: allowed, error } = await supabase.rpc("nutrition_lookup_allowed",{ p_kind: kind });
   if (error || !allowed) return { candidates: empty, message: "Please wait a few seconds before another product lookup. Saved foods and manual entry remain available." };
   try {
     const { lookupOpenFoodFacts } = await import("@/lib/food-sources");
     const candidates = await lookupOpenFoodFacts(kind,value);
-    return { candidates, message: candidates.length ? "Review the label values before saving." : "No matching product found. You can create a custom food." };
+    return { candidates, notFound: !candidates.length, message: candidates.length ? "" : "Not in the product database. Add it once from the label and it will scan next time." };
   } catch {
     return { candidates: empty, message: "Open Food Facts is unavailable. Use saved foods or create a custom food." };
   }
@@ -170,18 +182,18 @@ export async function correctEstimate(form: FormData) {
     }});
     errorMessage = error?.message;
   } catch (error) { errorMessage = error instanceof Error ? error.message : "Could not correct estimate"; }
-  finish(text(form,"date"),errorMessage);
+  finish(form,text(form,"date"),errorMessage);
 }
 export async function saveTrackingStatus(form: FormData) {
   const { supabase, ownerId } = await owner();
   const status = text(form,"tracking_status");
-  if (!["tracked","partial","untracked"].includes(status)) finish(text(form,"date"),"Choose a tracking status");
+  if (!["tracked","partial","untracked"].includes(status)) finish(form,text(form,"date"),"Choose a tracking status");
   const { error } = await supabase.from("daily_logs").upsert({ owner_id: ownerId, date: text(form,"date"), tracking_status: status }, { onConflict: "owner_id,date" });
-  finish(text(form,"date"),error?.message);
+  finish(form,text(form,"date"),error?.message);
 }
 export async function archiveSavedItem(form: FormData) {
   const { supabase, ownerId } = await owner();
   const table = text(form,"kind") === "recipe" ? "nutrition_recipes" : "nutrition_foods";
   const { error } = await supabase.from(table).update({archived:true}).eq("id",text(form,"id")).eq("owner_id",ownerId);
-  finish(text(form,"date"),error?.message);
+  finish(form,text(form,"date"),error?.message);
 }

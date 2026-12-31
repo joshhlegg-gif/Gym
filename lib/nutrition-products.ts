@@ -2,6 +2,7 @@ export type FoodCandidate = {
   name: string; brand: string | null; barcode: string | null;
   basis_amount: number | null; basis_unit: "g" | "mL" | "serving" | null;
   calories_kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; sodium_mg: number | null;
+  serving_amount?: number | null; serving_description?: string | null;
   source: "AFCD" | "Open Food Facts"; source_id: string; source_version: string;
 };
 type RecordValue = Record<string, unknown>;
@@ -30,6 +31,9 @@ export function openFoodFactsCandidate(value: unknown, scannedBarcode?: string):
   const kcal = nutrient("energy-kcal", "kcal", "energy-kcal_100g");
   const kj = nutrient("energy-kj", "kJ", "energy-kj_100g") ?? nutrient("energy", "kJ", "energy_100g");
   const sodium = nutrient("sodium", "g", "sodium_100g");
+  const servingUnit = String(product.serving_quantity_unit ?? "").toLowerCase();
+  const servingQuantity = Number(product.serving_quantity);
+  const servingAmount = unit && servingUnit === unit.toLowerCase() && servingQuantity > 0 && Number.isFinite(servingQuantity) ? servingQuantity : null;
   return {
     name: typeof product.product_name === "string" ? product.product_name : "",
     brand: typeof product.brands === "string" ? product.brands : null,
@@ -38,6 +42,7 @@ export function openFoodFactsCandidate(value: unknown, scannedBarcode?: string):
     calories_kcal: kcal ?? (kj === null ? null : kj / 4.184),
     protein_g: nutrient("proteins", "g", "proteins_100g"), carbs_g: nutrient("carbohydrates", "g", "carbohydrates_100g"),
     fat_g: nutrient("fat", "g", "fat_100g"), sodium_mg: sodium === null ? null : sodium * 1000,
+    serving_amount: servingAmount, serving_description: servingAmount && typeof product.serving_size === "string" ? product.serving_size : null,
     source: "Open Food Facts", source_id: typeof product.code === "string" ? product.code : scannedBarcode || "",
     source_version: String(product.last_modified_t || "unknown"),
   };
