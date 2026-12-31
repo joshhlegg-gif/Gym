@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { localDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 
 const setTypes = new Set(["warmup", "working", "backoff", "drop", "rest_pause"]);
@@ -39,13 +40,7 @@ export async function updateWorkoutDate(formData: FormData) {
   if (!session || !date) redirect("/history");
 
   const originalStart = new Date(session.started_at);
-  const newStart = new Date(`${date}T00:00:00.000Z`);
-  newStart.setUTCHours(
-    originalStart.getUTCHours(),
-    originalStart.getUTCMinutes(),
-    originalStart.getUTCSeconds(),
-    originalStart.getUTCMilliseconds(),
-  );
+  const newStart = new Date(originalStart.getTime() + new Date(`${date}T00:00:00.000Z`).getTime() - new Date(`${localDate(originalStart)}T00:00:00.000Z`).getTime());
   const duration = session.ended_at
     ? new Date(session.ended_at).getTime() - originalStart.getTime()
     : null;

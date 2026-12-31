@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { localDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { rollingSevenDayAverage } from "@/lib/bodyweight";
 import { deleteMeasurement, deleteProgressPhoto, saveBodyweight, saveMeasurements, uploadProgressPhoto } from "./actions";
@@ -40,7 +41,7 @@ function average(entries: WeightEntry[]) {
 }
 
 function daysAgo(days: number) {
-  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(new Date(`${localDate()}T00:00:00.000Z`).getTime() - days * 86_400_000).toISOString().slice(0, 10);
 }
 
 export default async function BodyPage({ searchParams }: { searchParams: Promise<{ saved?: string; weightSaved?: string; photoSaved?: string; photoDeleted?: string; error?: string; edit?: string }> }) {
