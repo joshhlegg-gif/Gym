@@ -5,11 +5,7 @@ import { redirect } from "next/navigation";
 import { setRestAlert } from "@/lib/rest-alert";
 import { createClient } from "@/lib/supabase/server";
 
-function workoutUrl(workoutId: string, formData: FormData) {
-  const seconds = restSeconds(formData);
-  return seconds != null ? `/train/${workoutId}?rest=${seconds}&t=${Date.now()}` : `/train/${workoutId}`;
-}
-
+// A successful change refreshes the page in place. Redirecting would scroll back to the top.
 function refreshWorkout(workoutId: string) {
   revalidatePath(`/train/${workoutId}`);
 }
@@ -128,7 +124,6 @@ export async function addSet(formData: FormData) {
 
   setRestAlert(supabase, ownerId, restSeconds(formData));
   refreshWorkout(workoutId);
-  redirect(workoutUrl(workoutId, formData));
 }
 
 export async function addSessionExercise(formData: FormData) {
@@ -181,7 +176,6 @@ export async function addSessionExercise(formData: FormData) {
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20add%20exercise`);
 
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function removeSessionExercise(formData: FormData) {
@@ -209,7 +203,6 @@ export async function removeSessionExercise(formData: FormData) {
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20skip%20exercise`);
 
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function deleteSet(formData: FormData) {
@@ -230,7 +223,6 @@ export async function deleteSet(formData: FormData) {
     .eq("session_exercise_id", sessionExerciseId);
 
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function updateActiveSet(formData: FormData) {
@@ -258,7 +250,6 @@ export async function updateActiveSet(formData: FormData) {
     .eq("owner_id", ownerId);
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20save%20set`);
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function saveWorkoutNotes(formData: FormData) {
@@ -273,7 +264,6 @@ export async function saveWorkoutNotes(formData: FormData) {
     .eq("status", "active");
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20save%20notes`);
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function saveSessionExerciseNotes(formData: FormData) {
@@ -291,7 +281,6 @@ export async function saveSessionExerciseNotes(formData: FormData) {
     .eq("owner_id", ownerId);
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20save%20exercise%20notes`);
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function saveNextGoal(formData: FormData) {
@@ -317,7 +306,6 @@ export async function saveNextGoal(formData: FormData) {
     .select("id");
   if (error || !saved?.length) redirect(`/train/${workoutId}?error=Could%20not%20save%20goal`);
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function moveSessionExercise(formData: FormData) {
@@ -336,7 +324,7 @@ export async function moveSessionExercise(formData: FormData) {
     .order("position");
   const index = items?.findIndex((item) => item.id === sessionExerciseId) ?? -1;
   const nextIndex = direction === "up" ? index - 1 : index + 1;
-  if (!items || index < 0 || nextIndex < 0 || nextIndex >= items.length) redirect(`/train/${workoutId}`);
+  if (!items || index < 0 || nextIndex < 0 || nextIndex >= items.length) return;
   const reordered = [...items];
   [reordered[index], reordered[nextIndex]] = [reordered[nextIndex], reordered[index]];
   for (const [position, item] of items.entries()) {
@@ -346,7 +334,6 @@ export async function moveSessionExercise(formData: FormData) {
     await supabase.from("session_exercises").update({ position }).eq("id", item.id).eq("owner_id", ownerId);
   }
   refreshWorkout(workoutId);
-  redirect(`/train/${workoutId}`);
 }
 
 export async function duplicateSet(formData: FormData) {
@@ -392,7 +379,6 @@ export async function duplicateSet(formData: FormData) {
 
   setRestAlert(supabase, ownerId, restSeconds(formData));
   refreshWorkout(workoutId);
-  redirect(workoutUrl(workoutId, formData));
 }
 
 export async function completeWorkout(formData: FormData) {

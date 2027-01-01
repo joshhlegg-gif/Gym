@@ -730,6 +730,8 @@ Do not repeat previous-session information in multiple confusing forms. Keep eno
 
 ### Primary logging action
 
+Logging or changing a set must keep the scroll position. Logged sets collapse to one line, and tapping one opens its edit, duplicate and delete controls.
+
 There must be one visually obvious **Log set** button associated with the new-set entry row.
 
 The logger should be comfortable to operate one-handed on a phone with large enough tap targets.

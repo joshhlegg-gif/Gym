@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 type TimerState = {
   endAt: number | null;
@@ -34,13 +34,13 @@ function beep() {
   }
 }
 
-// startKey changes for every logged set, so two sets with the same rest each start a fresh timer.
+// startKey is the newest logged set. It is remembered, so reloading or dismissing never restarts an old rest.
 export function RestTimer({ workoutId, startSeconds, startKey }: { workoutId: string; startSeconds: number | null; startKey: string }) {
   const storageKey = `gym-rest-timer:${workoutId}`;
+  const startedStorageKey = `gym-rest-started:${workoutId}`;
   const [timer, setTimer] = useState<TimerState | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [editedSeconds, setEditedSeconds] = useState("");
-  const startedKey = useRef<string | null>(null);
 
   function save(next: TimerState | null) {
     if (next) localStorage.setItem(storageKey, JSON.stringify(next));
@@ -63,17 +63,13 @@ export function RestTimer({ workoutId, startSeconds, startKey }: { workoutId: st
   useEffect(() => {
     const stored = localStorage.getItem(storageKey);
     const restored = stored ? JSON.parse(stored) as TimerState : null;
-    const seconds = startSeconds != null && startedKey.current !== startKey ? startSeconds : null;
+    const seconds = startSeconds != null && localStorage.getItem(startedStorageKey) !== startKey ? startSeconds : null;
     const next = seconds === 0 ? null : seconds
       ? { endAt: Date.now() + seconds * 1000, pausedSeconds: null, durationSeconds: seconds, alerted: false }
       : restored;
 
     if (seconds != null) {
-      startedKey.current = startKey;
-      const url = new URL(window.location.href);
-      url.searchParams.delete("rest");
-      url.searchParams.delete("t");
-      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      localStorage.setItem(startedStorageKey, startKey);
     }
 
     if (next) localStorage.setItem(storageKey, JSON.stringify(next));
@@ -83,7 +79,9 @@ export function RestTimer({ workoutId, startSeconds, startKey }: { workoutId: st
       setTimer(next);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [startSeconds, startKey, storageKey]);
+    // startSeconds counts down on every refresh, so only a new set (startKey) restarts the timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startKey, storageKey, startedStorageKey]);
 
   useEffect(() => {
     if (!timer?.endAt || timer.alerted) return;

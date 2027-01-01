@@ -7,6 +7,7 @@ import { PullToRefresh } from "./pull-to-refresh";
 import { RestAlerts } from "./rest-alerts";
 import { RestTimer } from "./rest-timer";
 import { RestSelect, Stepper } from "./set-fields";
+import { WorkoutError } from "./workout-error";
 
 // Logging a set keeps running until its rest alert is sent.
 export const maxDuration = 300;
@@ -20,6 +21,7 @@ type WorkoutSet = {
   rir: number | null;
   source_set_id?: string | null;
   rest_seconds: number | null;
+  completed_at?: string | null;
 };
 
 function formatSet(set: WorkoutSet) {
@@ -63,6 +65,13 @@ function setsStillToLog(currentSets: WorkoutSet[], previousSets: WorkoutSet[]) {
   return remaining;
 }
 
+// The rest still to run after the newest logged set.
+function restRunning(sets: WorkoutSet[]) {
+  const latest = sets.filter((set) => set.completed_at).sort((a, b) => b.completed_at!.localeCompare(a.completed_at!))[0];
+  if (!latest || latest.rest_seconds == null) return { key: "", seconds: null };
+  return { key: latest.id, seconds: Math.max(0, latest.rest_seconds - (Date.now() - new Date(latest.completed_at!).getTime()) / 1000) };
+}
+
 // Rest after a set: what was used last time, or 30 seconds between warmups, or the exercise's usual rest.
 function restAfter(set: WorkoutSet, sets: WorkoutSet[], usual: number) {
   if (set.rest_seconds != null) return set.rest_seconds;
@@ -70,10 +79,9 @@ function restAfter(set: WorkoutSet, sets: WorkoutSet[], usual: number) {
   return set.set_type === "warmup" && next?.set_type === "warmup" ? Math.min(30, usual) : usual;
 }
 
-export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rest?: string; t?: string; error?: string }> }) {
+export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
-  const { rest, t, error } = await searchParams;
-  const restSeconds = Number(rest);
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const ownerId = auth?.claims.sub;
@@ -82,7 +90,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { data: workout } = await supabase
     .from("workout_sessions")
     .select(
-      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir,source_set_id,rest_seconds))",
+      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir,source_set_id,rest_seconds,completed_at))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -125,6 +133,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         .in("exercise_id", exerciseIds)
     : { data: [] };
 
+  const latestRest = restRunning((workout.session_exercises ?? []).flatMap((exercise) => exercise.workout_sets ?? []));
   const planByExercise = new Map(plans?.map((plan) => [plan.exercise_id, plan]));
   const historyByExercise = new Map<string, { date: string; sets: WorkoutSet[] }[]>();
 
@@ -150,9 +159,9 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         <h1>{relationName(workout.workout_templates) ?? "Workout"}{completedSessions?.[0] && <span className="last-session"> Last: {new Date(completedSessions[0].started_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" })}</span>}</h1>
         <Link href="/train">Exit</Link>
       </header>
-      <RestTimer workoutId={id} startSeconds={rest && Number.isFinite(restSeconds) && restSeconds >= 0 ? restSeconds : null} startKey={t ?? ""} />
+      <RestTimer workoutId={id} startSeconds={latestRest.seconds} startKey={latestRest.key} />
       <RestAlerts />
-      {error && <p className="error">{error}</p>}
+      {error && <WorkoutError message={error} />}
 
       <section className="section logger-utility">
         <details>
@@ -235,8 +244,8 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
               <div className="logger-current-sets">{currentSets.map((set) => {
                 const matchingPreviousSet = previous ? previous.sets.find((item) => item.id === set.source_set_id) ?? previousMatch(set, currentSets, previous.sets) : undefined;
                 return (
-                  <div className="logger-set-row" key={set.id}>
-                    <div className="logger-set-values"><strong>Set {set.set_number}</strong><span><small>Type</small>{set.set_type}</span><span><small>Weight</small>{set.weight_kg ?? "—"} kg</span><span><small>Reps</small>{set.reps ?? "—"}</span><span><small>RIR</small>{set.rir ?? "—"}</span></div>
+                  <details className="logged-set" key={set.id}>
+                    <summary><span className="logged-set-name">{set.set_number} · {set.set_type}</span><strong>{set.weight_kg ?? "—"} kg × {set.reps ?? "—"}{set.rir != null ? ` · RIR ${set.rir}` : ""}</strong></summary>
                     {matchingPreviousSet && <p className="logger-match">Previous match: {formatSet(matchingPreviousSet)}</p>}
                     <div className="logger-set-actions"><form action={duplicateSet}>
                       <input type="hidden" name="workout_id" value={id} />
@@ -251,8 +260,6 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                       <input type="hidden" name="set_id" value={set.id} />
                       <button className="secondary-button" type="submit">Delete</button>
                     </form></div>
-                    <details>
-                      <summary>Edit set</summary>
                       <form action={updateActiveSet} className="measurement-grid">
                         <input type="hidden" name="workout_id" value={id} /><input type="hidden" name="session_exercise_id" value={exercise.id} /><input type="hidden" name="set_id" value={set.id} />
                         <label>Type<select name="set_type" defaultValue={set.set_type}><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
@@ -262,8 +269,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                         <label>Rest next time<RestSelect initial={set.rest_seconds ?? usualRest} /></label>
                         <button className="secondary-button" type="submit">Save set</button>
                       </form>
-                    </details>
-                  </div>
+                  </details>
                 );
               })}</div>
 

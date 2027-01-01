@@ -160,3 +160,11 @@ details form { margin-top:.65rem; }
 .rest-timer.is-complete { background:#8a4b00; }
 .rest-timer summary { color:#d0dfd3; }
 .rest-timer-edit { margin-top:.45rem; }
+.logged-set { border:1px solid var(--line); border-radius:.55rem; background:#fff; }
+.logged-set > summary { display:flex; justify-content:space-between; align-items:center; gap:.75rem; min-height:2.9rem; padding:.3rem .75rem; list-style:none; }
+.logged-set > summary::-webkit-details-marker { display:none; }
+.logged-set > summary::before { content:"✓"; color:var(--accent); font-weight:800; }
+.logged-set > summary strong { margin-left:auto; color:var(--ink); font-size:1rem; }
+.logged-set-name { color:var(--muted); text-transform:capitalize; }
+.logged-set[open] { padding-bottom:.75rem; }
+.logged-set > :not(summary) { margin-inline:.75rem; }
