@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { abandonWorkout, addSessionExercise, addSet, completeWorkout, deleteSet, duplicateSet, moveSessionExercise, removeSessionExercise, saveNextGoal, saveSessionExerciseNotes, saveWorkoutNotes, updateActiveSet } from "../actions";
+import { PlannedSets } from "./planned-sets";
 import { PullToRefresh } from "./pull-to-refresh";
 import { RestTimer } from "./rest-timer";
 
@@ -12,6 +13,7 @@ type WorkoutSet = {
   weight_kg: number | null;
   reps: number | null;
   rir: number | null;
+  source_set_id?: string | null;
 };
 
 function formatSet(set: WorkoutSet) {
@@ -44,6 +46,17 @@ function previousMatch(currentSet: WorkoutSet, currentSets: WorkoutSet[], previo
   return previousSets.filter((set) => set.set_type === currentSet.set_type)[ordinal - 1];
 }
 
+// Last session's sets that have not been logged today. Sets typed in by hand use up the next one of the same type.
+function setsStillToLog(currentSets: WorkoutSet[], previousSets: WorkoutSet[]) {
+  const logged = new Set(currentSets.map((set) => set.source_set_id));
+  const remaining = previousSets.filter((set) => !logged.has(set.id));
+  for (const set of currentSets.filter((item) => !item.source_set_id)) {
+    const match = remaining.findIndex((item) => item.set_type === set.set_type);
+    if (match >= 0) remaining.splice(match, 1);
+  }
+  return remaining;
+}
+
 export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rest?: string; error?: string }> }) {
   const { id } = await params;
   const { rest, error } = await searchParams;
@@ -56,7 +69,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { data: workout } = await supabase
     .from("workout_sessions")
     .select(
-      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir))",
+      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir,source_set_id))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -107,7 +120,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
       const previousExercise = previousExercises?.find(
         (item) => item.session_id === session.id && item.exercise_id === exercise.exercise_id,
       );
-      if (!previousExercise) return [];
+      if (!previousExercise?.workout_sets?.length) return [];
       return [{
         date: session.started_at,
         sets: [...(previousExercise.workout_sets ?? [])].sort((a, b) => a.set_number - b.set_number),
@@ -161,6 +174,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           const previous = history[0];
           const earlierHistory = history.slice(1);
           const currentSets = [...(exercise.workout_sets ?? [])].sort((a, b) => a.set_number - b.set_number);
+          const plannedSets = setsStillToLog(currentSets, previous?.sets ?? []);
 
           return (
             <article className="card logger-exercise" key={exercise.id}>
@@ -203,7 +217,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
               )}
 
               <div className="logger-current-sets">{currentSets.map((set) => {
-                const matchingPreviousSet = previous ? previousMatch(set, currentSets, previous.sets) : undefined;
+                const matchingPreviousSet = previous ? previous.sets.find((item) => item.id === set.source_set_id) ?? previousMatch(set, currentSets, previous.sets) : undefined;
                 return (
                   <div className="logger-set-row" key={set.id}>
                     <div className="logger-set-values"><strong>Set {set.set_number}</strong><span><small>Type</small>{set.set_type}</span><span><small>Weight</small>{set.weight_kg ?? "—"} kg</span><span><small>Reps</small>{set.reps ?? "—"}</span><span><small>RIR</small>{set.rir ?? "—"}</span></div>
@@ -236,26 +250,21 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                 );
               })}</div>
 
-              {previous && <div className="logger-previous-copies">{previous.sets.map((set) => (
-                <form action={duplicateSet} key={set.id}>
+              <PlannedSets sets={plannedSets} workoutId={id} sessionExerciseId={exercise.id} restSeconds={plan?.default_rest_seconds ?? 0} />
+
+              <details className="logger-extra-set" open={plannedSets.length === 0} key={plannedSets.length === 0 ? "open" : "closed"}>
+                <summary>Add another set</summary>
+                <form action={addSet} className="logger-entry-row">
                   <input type="hidden" name="workout_id" value={id} />
                   <input type="hidden" name="session_exercise_id" value={exercise.id} />
-                  <input type="hidden" name="source_set_id" value={set.id} />
                   <input type="hidden" name="rest_seconds" value={plan?.default_rest_seconds ?? 0} />
-                  <button className="secondary-button" type="submit">Copy previous #{set.set_number}</button>
+                  <label>Type<select name="set_type"><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
+                  <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" /></label>
+                  <label>Reps<input name="reps" type="number" inputMode="numeric" /></label>
+                  <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
+                  <button className="primary logger-log-button">Log set</button>
                 </form>
-              ))}</div>}
-
-              <form action={addSet} className="logger-entry-row">
-                <input type="hidden" name="workout_id" value={id} />
-                <input type="hidden" name="session_exercise_id" value={exercise.id} />
-                <input type="hidden" name="rest_seconds" value={plan?.default_rest_seconds ?? 0} />
-                <label>Type<select name="set_type"><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
-                <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" /></label>
-                <label>Reps<input name="reps" type="number" inputMode="numeric" /></label>
-                <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
-                <button className="primary logger-log-button">Log set</button>
-              </form>
+              </details>
               {plan && <details>
                 <summary>{plan.next_goal && plan.next_goal !== exercise.goal ? `Next time: ${plan.next_goal}` : "Set goal for next time"}</summary>
                 <form action={saveNextGoal} className="measurement-grid">

@@ -139,3 +139,11 @@ details form { margin-top:.65rem; }
 .nutrition-page .food-check { display:flex; align-items:center; gap:.5rem; }
 .nutrition-page .food-check input { width:1.15rem; min-height:1.15rem; }
 .food-finish { display:grid; justify-items:stretch; margin-block:1rem; }
+
+.planned-sets { display:grid; gap:.4rem; padding:.75rem; border:2px solid #6eb786; border-radius:.65rem; background:#f5fbf6; }
+.planned-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.8fr) 2.75rem 1.75rem; gap:.4rem; align-items:center; }
+.planned-head { color:#334139; font-size:.73rem; font-weight:800; }
+.planned-row input,.planned-row select { width:100%; min-width:0; min-height:2.75rem; padding:.4rem; border:1px solid #99ad9f; border-radius:.45rem; background:#fff; color:var(--ink); }
+.planned-row select { appearance:none; }
+.planned-log { height:2.75rem; border:0; border-radius:.5rem; background:var(--accent); color:#fff; font-size:1.2rem; font-weight:800; cursor:pointer; }
+.planned-skip { height:2.75rem; border:0; background:transparent; color:var(--muted); font-size:1.3rem; cursor:pointer; }

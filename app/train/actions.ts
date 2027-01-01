@@ -114,6 +114,7 @@ export async function addSet(formData: FormData) {
     weight_kg: Number(formData.get("weight_kg")) || null,
     reps: Number(formData.get("reps")) || null,
     rir: Number(formData.get("rir")) || null,
+    source_set_id: optionalText(formData.get("source_set_id")),
     completed_at: new Date().toISOString(),
   });
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20log%20set`);

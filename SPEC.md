@@ -750,6 +750,11 @@ Do not turn this UX work into a general design-system project.
 
 # 12. Previous-performance feature
 
+## Pre-filled sets
+
+Each exercise shows its sets from the most recent completed session of the same template as editable rows with type, weight and reps filled in. A row is only a suggestion: it is not stored until Josh taps its tick, so skipped sets never enter his history. Logging a row removes it (`workout_sets.source_set_id` records which one). A set typed in by hand uses up the next row of the same type. An exercise with no logged sets in a session does not count as its previous performance.
+
+
 This is critical.
 
 When logging an exercise, fetch the recent completed sessions containing the same exercise. Keep the most recent session as the primary comparison, but make at least the previous five occurrences available inline on the workout screen without navigating away.
