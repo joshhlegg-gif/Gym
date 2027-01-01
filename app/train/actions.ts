@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { setRestAlert } from "@/lib/rest-alert";
 import { createClient } from "@/lib/supabase/server";
 
 function workoutUrl(workoutId: string, formData: FormData) {
-  const restSeconds = Number(formData.get("rest_seconds"));
-  return restSeconds > 0 ? `/train/${workoutId}?rest=${restSeconds}` : `/train/${workoutId}`;
+  const seconds = restSeconds(formData);
+  return seconds != null ? `/train/${workoutId}?rest=${seconds}&t=${Date.now()}` : `/train/${workoutId}`;
 }
 
 function refreshWorkout(workoutId: string) {
@@ -20,6 +21,11 @@ function numberOrNull(value: FormDataEntryValue | null) {
   if (!raw) return null;
   const number = Number(raw);
   return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
+function restSeconds(formData: FormData) {
+  const seconds = numberOrNull(formData.get("rest_seconds"));
+  return seconds == null ? null : Math.min(3600, Math.round(seconds));
 }
 
 function optionalText(value: FormDataEntryValue | null) {
@@ -115,10 +121,12 @@ export async function addSet(formData: FormData) {
     reps: Number(formData.get("reps")) || null,
     rir: Number(formData.get("rir")) || null,
     source_set_id: optionalText(formData.get("source_set_id")),
+    rest_seconds: restSeconds(formData),
     completed_at: new Date().toISOString(),
   });
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20log%20set`);
 
+  setRestAlert(supabase, ownerId, restSeconds(formData));
   refreshWorkout(workoutId);
   redirect(workoutUrl(workoutId, formData));
 }
@@ -243,6 +251,7 @@ export async function updateActiveSet(formData: FormData) {
       weight_kg: numberOrNull(formData.get("weight_kg")),
       reps: numberOrNull(formData.get("reps")),
       rir: numberOrNull(formData.get("rir")),
+      rest_seconds: restSeconds(formData),
     })
     .eq("id", setId)
     .eq("session_exercise_id", sessionExerciseId)
@@ -376,10 +385,12 @@ export async function duplicateSet(formData: FormData) {
     weight_kg: source.weight_kg,
     reps: source.reps,
     rir: source.rir,
+    rest_seconds: restSeconds(formData),
     completed_at: new Date().toISOString(),
   });
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20duplicate%20set`);
 
+  setRestAlert(supabase, ownerId, restSeconds(formData));
   refreshWorkout(workoutId);
   redirect(workoutUrl(workoutId, formData));
 }
@@ -397,6 +408,7 @@ export async function completeWorkout(formData: FormData) {
     .eq("status", "active");
 
   if (error) redirect(`/train/${workoutId}?error=Could%20not%20complete%20workout`);
+  setRestAlert(supabase, owner_id, null);
   redirect("/history");
 }
 

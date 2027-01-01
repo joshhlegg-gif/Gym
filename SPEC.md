@@ -752,7 +752,7 @@ Do not turn this UX work into a general design-system project.
 
 ## Pre-filled sets
 
-Each exercise shows its sets from the most recent completed session of the same template as editable rows with type, weight and reps filled in. A row is only a suggestion: it is not stored until Josh taps its tick, so skipped sets never enter his history. Logging a row removes it (`workout_sets.source_set_id` records which one). A set typed in by hand uses up the next row of the same type. An exercise with no logged sets in a session does not count as its previous performance.
+Each exercise shows its sets from the most recent completed session of the same template as editable rows with type, rest, weight and reps filled in, with up and down arrows on weight and reps. A row is only a suggestion: it is not stored until Josh taps its tick, so skipped sets never enter his history. Logging a row removes it (`workout_sets.source_set_id` records which one). A set typed in by hand uses up the next row of the same type. An exercise with no logged sets in a session does not count as its previous performance.
 
 
 This is critical.
@@ -805,7 +805,7 @@ Each template exercise can hold a goal for its next session, set from the workou
 When a completed working/backoff/etc. set is logged:
 
 - automatically start rest timer;
-- use the template exercise's default rest duration;
+- use the rest chosen on that set (`workout_sets.rest_seconds`), which is carried into the next session's pre-filled set. Without one, use 30 seconds between warmups and the template exercise's default otherwise;
 - show timer persistently while workout remains open.
 
 Controls:
@@ -816,7 +816,7 @@ Controls:
 - +30 seconds
 - dismiss
 
-Timer expiry should produce a browser notification/sound/vibration where practical.
+Timer expiry beeps and vibrates inside the app. Once rest alerts are turned on, a web push notification also arrives with the phone locked or another app open. The server waits out the rest and sends it, unless a newer set, a pause or a dismissal replaced it (`rest_alerts.token`). On iPhone this needs the app opened from the Home Screen. Rests over 4:30 alert only inside the app because of the hosting time limit.
 
 Do not persist every timer tick to the database.
 
@@ -1616,7 +1616,7 @@ Do NOT implement:
 - Apple Health / Google Fit;
 - wearables;
 - photo tracking;
-- push-notification infrastructure.
+- push notifications beyond rest alerts.
 
 Do not add features merely because they are common in gym apps.
 

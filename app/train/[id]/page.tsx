@@ -4,7 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { abandonWorkout, addSessionExercise, addSet, completeWorkout, deleteSet, duplicateSet, moveSessionExercise, removeSessionExercise, saveNextGoal, saveSessionExerciseNotes, saveWorkoutNotes, updateActiveSet } from "../actions";
 import { PlannedSets } from "./planned-sets";
 import { PullToRefresh } from "./pull-to-refresh";
+import { RestAlerts } from "./rest-alerts";
 import { RestTimer } from "./rest-timer";
+import { RestSelect, Stepper } from "./set-fields";
+
+// Logging a set keeps running until its rest alert is sent.
+export const maxDuration = 300;
 
 type WorkoutSet = {
   id: string;
@@ -14,6 +19,7 @@ type WorkoutSet = {
   reps: number | null;
   rir: number | null;
   source_set_id?: string | null;
+  rest_seconds: number | null;
 };
 
 function formatSet(set: WorkoutSet) {
@@ -57,9 +63,16 @@ function setsStillToLog(currentSets: WorkoutSet[], previousSets: WorkoutSet[]) {
   return remaining;
 }
 
-export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rest?: string; error?: string }> }) {
+// Rest after a set: what was used last time, or 30 seconds between warmups, or the exercise's usual rest.
+function restAfter(set: WorkoutSet, sets: WorkoutSet[], usual: number) {
+  if (set.rest_seconds != null) return set.rest_seconds;
+  const next = sets[sets.indexOf(set) + 1];
+  return set.set_type === "warmup" && next?.set_type === "warmup" ? Math.min(30, usual) : usual;
+}
+
+export default async function WorkoutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rest?: string; t?: string; error?: string }> }) {
   const { id } = await params;
-  const { rest, error } = await searchParams;
+  const { rest, t, error } = await searchParams;
   const restSeconds = Number(rest);
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -69,7 +82,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { data: workout } = await supabase
     .from("workout_sessions")
     .select(
-      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir,source_set_id))",
+      "id,template_id,started_at,notes,workout_templates(name),session_exercises(id,position,exercise_id,notes,goal,exercises(name),workout_sets(id,set_number,set_type,weight_kg,reps,rir,source_set_id,rest_seconds))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -106,7 +119,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
   const { data: previousExercises } = previousSessionIds.length && exerciseIds.length
     ? await supabase
         .from("session_exercises")
-        .select("session_id,exercise_id,workout_sets(id,set_number,set_type,weight_kg,reps,rir)")
+        .select("session_id,exercise_id,workout_sets(id,set_number,set_type,weight_kg,reps,rir,rest_seconds)")
         .eq("owner_id", ownerId)
         .in("session_id", previousSessionIds)
         .in("exercise_id", exerciseIds)
@@ -137,7 +150,8 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
         <h1>{relationName(workout.workout_templates) ?? "Workout"}{completedSessions?.[0] && <span className="last-session"> Last: {new Date(completedSessions[0].started_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" })}</span>}</h1>
         <Link href="/train">Exit</Link>
       </header>
-      <RestTimer workoutId={id} startSeconds={Number.isFinite(restSeconds) && restSeconds > 0 ? restSeconds : null} />
+      <RestTimer workoutId={id} startSeconds={rest && Number.isFinite(restSeconds) && restSeconds >= 0 ? restSeconds : null} startKey={t ?? ""} />
+      <RestAlerts />
       {error && <p className="error">{error}</p>}
 
       <section className="section logger-utility">
@@ -174,7 +188,9 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           const previous = history[0];
           const earlierHistory = history.slice(1);
           const currentSets = [...(exercise.workout_sets ?? [])].sort((a, b) => a.set_number - b.set_number);
-          const plannedSets = setsStillToLog(currentSets, previous?.sets ?? []);
+          const usualRest = plan?.default_rest_seconds ?? 120;
+          const plannedSets = setsStillToLog(currentSets, previous?.sets ?? []).map((set) => ({ ...set, rest: restAfter(set, previous?.sets ?? [], usualRest) }));
+          const lastSet = currentSets.at(-1);
 
           return (
             <article className="card logger-exercise" key={exercise.id}>
@@ -226,7 +242,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                       <input type="hidden" name="workout_id" value={id} />
                       <input type="hidden" name="session_exercise_id" value={exercise.id} />
                       <input type="hidden" name="source_set_id" value={set.id} />
-                      <input type="hidden" name="rest_seconds" value={plan?.default_rest_seconds ?? 0} />
+                      <input type="hidden" name="rest_seconds" value={set.rest_seconds ?? usualRest} />
                       <button className="secondary-button" type="submit">Duplicate</button>
                     </form>
                     <form action={deleteSet}>
@@ -243,6 +259,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                         <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" defaultValue={set.weight_kg ?? ""} /></label>
                         <label>Reps<input name="reps" type="number" inputMode="numeric" defaultValue={set.reps ?? ""} /></label>
                         <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" defaultValue={set.rir ?? ""} /></label>
+                        <label>Rest next time<RestSelect initial={set.rest_seconds ?? usualRest} /></label>
                         <button className="secondary-button" type="submit">Save set</button>
                       </form>
                     </details>
@@ -250,18 +267,18 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
                 );
               })}</div>
 
-              <PlannedSets sets={plannedSets} workoutId={id} sessionExerciseId={exercise.id} restSeconds={plan?.default_rest_seconds ?? 0} />
+              <PlannedSets sets={plannedSets} workoutId={id} sessionExerciseId={exercise.id} />
 
               <details className="logger-extra-set" open={plannedSets.length === 0} key={plannedSets.length === 0 ? "open" : "closed"}>
                 <summary>Add another set</summary>
                 <form action={addSet} className="logger-entry-row">
                   <input type="hidden" name="workout_id" value={id} />
                   <input type="hidden" name="session_exercise_id" value={exercise.id} />
-                  <input type="hidden" name="rest_seconds" value={plan?.default_rest_seconds ?? 0} />
                   <label>Type<select name="set_type"><option>working</option><option>warmup</option><option>backoff</option><option>drop</option><option>rest_pause</option></select></label>
-                  <label>Weight (kg)<input name="weight_kg" type="number" step="any" inputMode="decimal" /></label>
-                  <label>Reps<input name="reps" type="number" inputMode="numeric" /></label>
-                  <label>RIR<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
+                  <label>Rest<RestSelect initial={usualRest} /></label>
+                  <Stepper name="weight_kg" label="kg" initial={lastSet?.weight_kg ?? null} />
+                  <Stepper name="reps" label="reps" initial={lastSet?.reps ?? null} />
+                  <label>RIR (optional)<input name="rir" type="number" step="0.5" inputMode="decimal" /></label>
                   <button className="primary logger-log-button">Log set</button>
                 </form>
               </details>
