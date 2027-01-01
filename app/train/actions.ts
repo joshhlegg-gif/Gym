@@ -336,51 +336,6 @@ export async function moveSessionExercise(formData: FormData) {
   refreshWorkout(workoutId);
 }
 
-export async function duplicateSet(formData: FormData) {
-  const { ownerId } = await getOwnerId();
-  if (!ownerId) redirect("/login");
-
-  const workoutId = String(formData.get("workout_id"));
-  const sessionExerciseId = String(formData.get("session_exercise_id"));
-  const sourceSetId = String(formData.get("source_set_id"));
-  const { supabase, sessionExercise } = await getActiveSessionExercise(workoutId, sessionExerciseId, ownerId);
-  if (!sessionExercise) redirect(`/train/${workoutId}?error=Could%20not%20duplicate%20set`);
-
-  const [{ data: source }, { data: previous }] = await Promise.all([
-    supabase
-      .from("workout_sets")
-      .select("set_type,weight_kg,reps,rir")
-      .eq("id", sourceSetId)
-      .eq("owner_id", ownerId)
-      .maybeSingle(),
-    supabase
-      .from("workout_sets")
-      .select("set_number")
-      .eq("session_exercise_id", sessionExerciseId)
-      .order("set_number", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  if (!source) redirect(`/train/${workoutId}?error=Could%20not%20duplicate%20set`);
-
-  const { error } = await supabase.from("workout_sets").insert({
-    owner_id: ownerId,
-    session_exercise_id: sessionExerciseId,
-    set_number: (previous?.set_number ?? 0) + 1,
-    set_type: source.set_type,
-    weight_kg: source.weight_kg,
-    reps: source.reps,
-    rir: source.rir,
-    rest_seconds: restSeconds(formData),
-    completed_at: new Date().toISOString(),
-  });
-  if (error) redirect(`/train/${workoutId}?error=Could%20not%20duplicate%20set`);
-
-  setRestAlert(supabase, ownerId, restSeconds(formData));
-  refreshWorkout(workoutId);
-}
-
 export async function completeWorkout(formData: FormData) {
   const { supabase, ownerId: owner_id } = await getOwnerId();
   if (!owner_id) redirect("/login");

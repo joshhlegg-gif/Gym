@@ -41,6 +41,7 @@ export function RestTimer({ workoutId, startSeconds, startKey }: { workoutId: st
   const [timer, setTimer] = useState<TimerState | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [editedSeconds, setEditedSeconds] = useState("");
+  const [changing, setChanging] = useState(false);
 
   function save(next: TimerState | null) {
     if (next) localStorage.setItem(storageKey, JSON.stringify(next));
@@ -118,30 +119,33 @@ export function RestTimer({ workoutId, startSeconds, startKey }: { workoutId: st
     setEditedSeconds("");
   };
 
+  const addHalfMinute = () => {
+    const nextRemaining = remaining + 30;
+    save(isPaused
+      ? { ...timer, pausedSeconds: nextRemaining, alerted: false }
+      : { ...timer, endAt: Date.now() + nextRemaining * 1000, pausedSeconds: null, alerted: false });
+  };
+
   return (
-    <aside className={`rest-timer${isExpired ? " is-complete" : ""}`}>
-      <strong role={isExpired ? "status" : undefined}>{isExpired ? "Rest complete" : `Rest ${label}`}</strong>
-      <div className="rest-timer-controls">
-        {!isExpired && (isPaused ? (
-          <button type="button" onClick={() => save({ ...timer, endAt: Date.now() + remaining * 1000, pausedSeconds: null })}>Resume</button>
-        ) : (
-          <button type="button" onClick={() => save({ ...timer, endAt: null, pausedSeconds: remaining })}>Pause</button>
-        ))}
-        <button type="button" onClick={() => {
-          const nextRemaining = remaining + 30;
-          save(isPaused
-            ? { ...timer, pausedSeconds: nextRemaining, alerted: false }
-            : { ...timer, endAt: Date.now() + nextRemaining * 1000, pausedSeconds: null, alerted: false });
-        }}>+30s</button>
-        <button type="button" onClick={() => save(null)}>Dismiss</button>
+    <aside className={`rest-bar${isExpired ? " is-complete" : ""}`}>
+      <div className="rest-bar-main">
+        <button type="button" className="rest-bar-clock" aria-expanded={changing} aria-label={`${isExpired ? "Rest complete" : `${isPaused ? "Rest paused" : "Resting"}, ${label} left`}, change`} onClick={() => setChanging(!changing)}>
+          <span role={isExpired ? "status" : undefined}>{isExpired ? "Rest complete" : isPaused ? "Rest paused" : "Resting"}</span>
+          <strong>{isExpired ? "Go" : label}</strong>
+        </button>
+        <button type="button" onClick={addHalfMinute}>+30 sec</button>
+        <button type="button" className="rest-bar-close" aria-label="Dismiss rest timer" onClick={() => { setChanging(false); save(null); }}>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
       </div>
-      {!isExpired && <details><summary>Change</summary>
-        <div className="rest-timer-edit">
-          <label>Seconds left<input type="number" min="0" inputMode="numeric" value={editedSeconds} onChange={(event) => setEditedSeconds(event.target.value)} placeholder={String(remaining)} /></label>
-          <button type="button" onClick={applyEditedSeconds}>Apply</button>
-          <button type="button" onClick={() => save({ ...timer, endAt: Date.now() + timer.durationSeconds * 1000, pausedSeconds: null, alerted: false })}>Restart</button>
-        </div>
-      </details>}
+      {changing && <div className="rest-bar-change">
+        {!isExpired && <button type="button" onClick={() => save(isPaused
+          ? { ...timer, endAt: Date.now() + remaining * 1000, pausedSeconds: null }
+          : { ...timer, endAt: null, pausedSeconds: remaining })}>{isPaused ? "Resume" : "Pause"}</button>}
+        <button type="button" onClick={() => save({ ...timer, endAt: Date.now() + timer.durationSeconds * 1000, pausedSeconds: null, alerted: false })}>Restart</button>
+        <input type="number" min="0" inputMode="numeric" aria-label="Seconds left" value={editedSeconds} onChange={(event) => setEditedSeconds(event.target.value)} placeholder="Seconds" />
+        <button type="button" disabled={!editedSeconds} onClick={applyEditedSeconds}>Set</button>
+      </div>}
     </aside>
   );
 }

@@ -651,7 +651,7 @@ Each exercise should show:
 
 - exercise name;
 - planned rep range;
-- rest target;
+- rest for each set;
 - previous-session performance;
 - current set rows.
 
@@ -704,7 +704,7 @@ Each exercise should read as one clear block with this visual hierarchy:
 The exercise identity must remain obvious while entering sets. On long exercise blocks, keep the exercise name visible while the user scrolls through that exercise (for example with a sticky exercise heading).
 
 1. exercise name;
-2. target reps and rest target, plus the goal for this session when one is set;
+2. target reps, plus the goal for this session when one is set;
 3. compact previous-performance reference;
 4. current set rows;
 5. one obvious new-set entry row and **Log set** action.
@@ -730,9 +730,18 @@ Do not repeat previous-session information in multiple confusing forms. Keep eno
 
 ### Primary logging action
 
-Logging or changing a set must keep the scroll position. Logged sets collapse to one line, and tapping one opens its edit, duplicate and delete controls.
+The workout screen is a logbook (chosen by Josh, January 2027): one line per set with its type or number, last time's values, weight, reps and a tick. Logged and remaining sets share the same list.
 
-There must be one visually obvious **Log set** button associated with the new-set entry row.
+- Logging or changing a set must keep the scroll position.
+- The next set's tick is orange and its controls are open: minus and plus for weight and reps, type, rest, and skip. Tapping another set's numbers moves the controls there.
+- A logged set's tick is green. Tapping its line opens the same controls plus RIR and delete.
+- **Add set** adds a line copied from the last logged set. This is how a set is duplicated. It never uses up a remaining set.
+- Only the exercise being worked on starts open; the others are one line with their set count. When an exercise is finished the next one opens, and the finished one stays open so the screen does not jump.
+- Notes, history, next goal, reordering and skipping an exercise sit behind the exercise's "…" button.
+- Rest runs in a bar across the bottom. Tapping the clock opens pause, restart and a typed time.
+- Finish and Abandon ask first, and say how many sets are not logged.
+
+This screen uses the Barlow typeface with black, orange and green; the rest of the app keeps its existing look.
 
 The logger should be comfortable to operate one-handed on a phone with large enough tap targets.
 
@@ -754,7 +763,7 @@ Do not turn this UX work into a general design-system project.
 
 ## Pre-filled sets
 
-Each exercise shows its sets from the most recent completed session of the same template as editable rows with type, rest, weight and reps filled in, with up and down arrows on weight and reps. A row is only a suggestion: it is not stored until Josh taps its tick, so skipped sets never enter his history. Logging a row removes it (`workout_sets.source_set_id` records which one). A set typed in by hand uses up the next row of the same type. An exercise with no logged sets in a session does not count as its previous performance.
+Each exercise shows its sets from the most recent completed session of the same template as editable rows with type, rest, weight and reps filled in, with minus and plus buttons on weight and reps. A row is only a suggestion: it is not stored until Josh taps its tick, so skipped sets never enter his history. Logging a row removes it (`workout_sets.source_set_id` records which one). A set typed in by hand uses up the next row of the same type. An exercise with no logged sets in a session does not count as its previous performance.
 
 
 This is critical.

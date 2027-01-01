@@ -63,12 +63,12 @@ export function RestAlerts() {
 
   if (status === "checking") return null;
   return (
-    <section className="section logger-utility rest-alerts">
-      {status === "off" && <><p>Get an alert when rest is over, even with your phone locked.</p><button type="button" className="primary" disabled={!publicKey} onClick={() => void turnOn()}>Turn on rest alerts</button></>}
-      {status === "on" && <details><summary>Rest alerts are on</summary><div className="logger-set-actions"><button type="button" className="secondary-button" onClick={() => void turnOn()}>Send a test</button><button type="button" className="secondary-button" onClick={() => void turnOff()}>Turn off</button></div></details>}
+    <section className="rest-alerts">
+      {status === "off" && <><p>Get an alert when rest is over, even with your phone locked.</p><button type="button" disabled={!publicKey} onClick={() => void turnOn()}>Turn on rest alerts</button></>}
+      {status === "on" && <details><summary>Rest alerts are on</summary><div className="log-menu-actions"><button type="button" onClick={() => void turnOn()}>Send a test</button><button type="button" onClick={() => void turnOff()}>Turn off</button></div></details>}
       {status === "install" && <p>For rest alerts with your phone locked, add this app to your Home Screen: tap Share, then Add to Home Screen. Then open it from there.</p>}
       {status === "blocked" && <p>Notifications are blocked for this app. Allow them in your phone&apos;s settings to get rest alerts.</p>}
-      {status === "unsupported" && <p className="muted">This browser can&apos;t send rest alerts outside the app.</p>}
+      {status === "unsupported" && <p>This browser can&apos;t send rest alerts outside the app.</p>}
       {message && <p role="status">{message}</p>}
     </section>
   );

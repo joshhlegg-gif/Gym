@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/barlow':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/barlow-condensed':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@supabase/ssr':
         specifier: ^0.12.7
         version: 0.12.7(@supabase/supabase-js@2.117.1)
@@ -198,6 +204,12 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource/barlow-condensed@6.0.2':
+    resolution: {integrity: sha512-aUEP1DM6ot/sG3wNwPseY0nNSoxZgDehH8K1sCXFWqEGJ1J+7gk0hLI5QIbjhGOAiVHTlweMaEtqg1ZpJamwKQ==}
+
+  '@fontsource/barlow@6.0.2':
+    resolution: {integrity: sha512-nHV8hCo9bT3QlJ6Ds6bC1jmGmfBpj12T3zqDV/4wY/ZERx/KsIjndzZtlBUSqEUuLHGyu7GkvqHOH1ypLS08tQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2401,6 +2413,10 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource/barlow-condensed@6.0.2': {}
+
+  '@fontsource/barlow@6.0.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
